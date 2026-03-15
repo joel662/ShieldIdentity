@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VaultVerify — Review Console</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117;--surface:#161b22;--surface2:#1c2330;--surface3:#21262d;
+  --border:#30363d;--border2:#3d444d;
+  --accent:#2f81f7;--accent-dim:rgba(47,129,247,0.12);--accent-border:rgba(47,129,247,0.35);
+  --green:#3fb950;--green-dim:rgba(63,185,80,0.1);--green-border:rgba(63,185,80,0.3);
+  --amber:#d29922;--amber-dim:rgba(210,153,34,0.1);--amber-border:rgba(210,153,34,0.3);
+  --red:#f85149;--red-dim:rgba(248,81,73,0.1);--red-border:rgba(248,81,73,0.3);
+  --text:#e6edf3;--muted:#8b949e;--muted2:#6e7681;
+  --sans:'Inter',sans-serif;--mono:'JetBrains Mono',monospace;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.6}
+
+/* ── SCREENS ── */
+.screen{display:none;height:100vh;overflow:hidden}
+.screen.active{display:flex}
+
+/* ════════════════════════════════════════
+   SCREEN 1 — INTAKE
+════════════════════════════════════════ */
+#screen-intake{flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;overflow-y:auto}
+.intake-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:40px;width:100%;max-width:640px}
+.intake-logo{display:flex;align-items:center;gap:12px;margin-bottom:32px}
+.intake-logo .icon{width:44px;height:44px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.intake-logo .label{font-size:20px;font-weight:600}
+.intake-logo .sub{font-size:11px;color:var(--muted);letter-spacing:0.08em}
+h2.intake-title{font-size:22px;font-weight:600;margin-bottom:6px}
+p.intake-desc{color:var(--muted);font-size:13px;margin-bottom:28px;line-height:1.7}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.form-field{display:flex;flex-direction:column;gap:6px}
+.form-field.full{grid-column:1/-1}
+.form-field label{font-size:11px;font-weight:500;color:var(--muted);letter-spacing:0.06em;text-transform:uppercase}
+.form-field input,.form-field select,.form-field textarea{
+  background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+  padding:9px 12px;color:var(--text);font-family:var(--sans);font-size:13px;
+  outline:none;transition:border-color 0.15s;width:100%
+}
+.form-field input:focus,.form-field select:focus,.form-field textarea:focus{border-color:var(--accent)}
+.form-field select option{background:var(--surface2)}
+.form-field textarea{resize:vertical;min-height:80px}
+.q-row{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
+.q-row input{flex:1}
+.q-row .q-num{font-size:11px;color:var(--muted);font-family:var(--mono);padding-top:10px;min-width:20px}
+.q-row .del-btn{padding:8px;border-radius:6px;background:transparent;border:1px solid transparent;color:var(--muted);cursor:pointer;font-size:14px;margin-top:1px;line-height:1}
+.q-row .del-btn:hover{border-color:var(--red-border);color:var(--red);background:var(--red-dim)}
+.add-q-btn{width:100%;padding:8px;border-radius:6px;background:transparent;border:1px dashed var(--border2);color:var(--muted);cursor:pointer;font-family:var(--sans);font-size:12px;transition:all 0.15s;margin-bottom:20px}
+.add-q-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
+.divider{height:1px;background:var(--border);margin:20px 0}
+.upload-zone-intake{border:1px dashed var(--border2);border-radius:8px;padding:16px;text-align:center;cursor:pointer;transition:all 0.15s;margin-bottom:20px}
+.upload-zone-intake:hover{border-color:var(--accent);background:var(--accent-dim)}
+.upload-zone-intake input{display:none}
+.upload-zone-intake .uz-icon{font-size:24px;margin-bottom:6px}
+.upload-zone-intake .uz-label{font-size:13px;font-weight:500;color:var(--muted)}
+.upload-zone-intake .uz-sub{font-size:11px;color:var(--muted2);margin-top:3px}
+#intake-files-list{margin-bottom:16px;display:flex;flex-direction:column;gap:4px}
+.intake-file-chip{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--green-dim);border:1px solid var(--green-border);border-radius:6px;font-size:12px}
+.intake-file-chip .fc-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--green)}
+.btn-primary{width:100%;padding:12px;border-radius:10px;background:var(--accent);border:none;color:white;font-family:var(--sans);font-size:14px;font-weight:600;cursor:pointer;transition:all 0.15s}
+.btn-primary:hover{background:#388bfd}
+.btn-primary:disabled{background:var(--border);color:var(--muted);cursor:not-allowed}
+
+/* ════════════════════════════════════════
+   SCREEN 2 — REVIEW CONSOLE
+════════════════════════════════════════ */
+#screen-review{flex-direction:column}
+.console-topbar{
+  background:var(--surface);border-bottom:1px solid var(--border);
+  padding:10px 20px;display:flex;align-items:center;gap:12px;flex-shrink:0
+}
+.topbar-logo{font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}
+.topbar-logo .tl-icon{width:26px;height:26px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px}
+.progress-wrap{flex:1;display:flex;align-items:center;gap:10px}
+.progress-bar-outer{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.progress-bar-inner{height:100%;background:var(--accent);border-radius:2px;transition:width 0.4s}
+.progress-label{font-size:11px;color:var(--muted);white-space:nowrap;font-family:var(--mono)}
+.topbar-pills{display:flex;gap:6px}
+.pill{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:500}
+.pill.green{background:var(--green-dim);color:var(--green);border:1px solid var(--green-border)}
+.pill.amber{background:var(--amber-dim);color:var(--amber);border:1px solid var(--amber-border)}
+.pill.red{background:var(--red-dim);color:var(--red);border:1px solid var(--red-border)}
+.topbar-context{font-size:11px;color:var(--muted);padding:0 8px;border-left:1px solid var(--border)}
+.btn-export{padding:5px 14px;border-radius:6px;background:var(--green);border:none;color:#0d1117;font-family:var(--sans);font-size:11px;font-weight:600;cursor:pointer;transition:all 0.15s}
+.btn-export:hover{background:#56d364}
+
+.console-body{display:grid;grid-template-columns:200px 1fr 260px;flex:1;overflow:hidden;min-height:0}
+
+/* Left nav */
+.q-nav{border-right:1px solid var(--border);overflow-y:auto;background:var(--surface);padding:10px 8px}
+.q-nav-label{font-size:10px;letter-spacing:0.1em;color:var(--muted);padding:6px 8px 8px;font-weight:500}
+.q-nav-item{
+  padding:8px 10px;border-radius:6px;margin-bottom:2px;cursor:pointer;
+  border:1px solid transparent;transition:all 0.15s;
+}
+.q-nav-item:hover{background:var(--surface2)}
+.q-nav-item.active{background:var(--accent-dim);border-color:var(--accent-border)}
+.q-nav-item .qni-num{font-size:10px;color:var(--muted);font-family:var(--mono);margin-bottom:2px}
+.q-nav-item .qni-text{font-size:11px;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4}
+.qni-status{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px;flex-shrink:0}
+.qni-status.approved{background:var(--green)}
+.qni-status.rejected{background:var(--red)}
+.qni-status.changes{background:var(--amber)}
+.qni-status.pending{background:var(--border2)}
+
+/* Center panel */
+.q-panel{overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:16px}
+.q-header{display:flex;align-items:flex-start;gap:10px}
+.q-badge{font-size:10px;font-family:var(--mono);padding:2px 8px;border-radius:4px;background:var(--accent-dim);color:#79c0ff;border:1px solid var(--accent-border);white-space:nowrap;margin-top:3px}
+.q-text{font-size:16px;font-weight:500;color:var(--text);line-height:1.5}
+.q-status-badge{font-size:11px;padding:3px 10px;border-radius:20px;margin-left:auto;white-space:nowrap;margin-top:2px}
+.q-status-badge.approved{background:var(--green-dim);color:var(--green);border:1px solid var(--green-border)}
+.q-status-badge.pending{background:var(--accent-dim);color:#79c0ff;border:1px solid var(--accent-border)}
+.q-status-badge.changes{background:var(--amber-dim);color:var(--amber);border:1px solid var(--amber-border)}
+.q-status-badge.rejected{background:var(--red-dim);color:var(--red);border:1px solid var(--red-border)}
+
+.answer-box{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px}
+.answer-box-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.answer-box-label{font-size:10px;letter-spacing:0.1em;color:var(--muted);font-weight:500}
+.regen-btn{font-size:11px;padding:3px 10px;border-radius:5px;background:transparent;border:1px solid var(--border2);color:var(--muted);cursor:pointer;font-family:var(--sans);transition:all 0.15s}
+.regen-btn:hover{border-color:var(--accent);color:var(--accent)}
+.answer-text{font-size:13px;line-height:1.8;color:var(--text)}
+.answer-text.loading{color:var(--muted);font-style:italic}
+
+/* Feedback box */
+.feedback-box{background:var(--amber-dim);border:1px solid var(--amber-border);border-radius:10px;padding:14px}
+.feedback-box-label{font-size:10px;letter-spacing:0.1em;color:var(--amber);font-weight:500;margin-bottom:8px}
+.feedback-text{font-size:12px;color:#f0c040;line-height:1.6;margin-bottom:10px}
+.apply-btn{font-size:11px;padding:6px 14px;border-radius:6px;background:var(--amber-dim);border:1px solid var(--amber-border);color:var(--amber);cursor:pointer;font-family:var(--sans);font-weight:500;transition:all 0.15s}
+.apply-btn:hover{background:rgba(210,153,34,0.2)}
+
+.rejection-box{background:var(--red-dim);border:1px solid var(--red-border);border-radius:10px;padding:14px}
+.rejection-label{font-size:10px;letter-spacing:0.1em;color:var(--red);font-weight:500;margin-bottom:6px}
+.rejection-note{font-size:12px;color:#ffa198;line-height:1.6}
+
+/* Action buttons */
+.action-buttons{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.action-btn{
+  padding:12px 8px;border-radius:10px;border:1px solid var(--border);
+  background:var(--surface2);cursor:pointer;font-family:var(--sans);
+  font-size:12px;font-weight:500;transition:all 0.2s;text-align:center;
+}
+.action-btn .ab-icon{font-size:18px;display:block;margin-bottom:4px}
+.action-btn.approve{color:var(--green);border-color:var(--green-border)}
+.action-btn.approve:hover{background:var(--green-dim)}
+.action-btn.changes{color:var(--amber);border-color:var(--amber-border)}
+.action-btn.changes:hover{background:var(--amber-dim)}
+.action-btn.reject{color:var(--red);border-color:var(--red-border)}
+.action-btn.reject:hover{background:var(--red-dim)}
+
+.feedback-input-wrap{display:flex;flex-direction:column;gap:8px}
+.feedback-input-wrap textarea{
+  background:var(--surface2);border:1px solid var(--amber-border);border-radius:8px;
+  padding:10px;color:var(--text);font-family:var(--sans);font-size:13px;
+  resize:vertical;min-height:70px;outline:none;transition:border-color 0.15s
+}
+.feedback-input-wrap textarea:focus{border-color:var(--amber)}
+.feedback-submit-row{display:flex;gap:8px}
+.submit-feedback-btn{padding:7px 16px;border-radius:6px;background:var(--amber);border:none;color:#0d1117;font-family:var(--sans);font-size:12px;font-weight:600;cursor:pointer}
+.cancel-feedback-btn{padding:7px 14px;border-radius:6px;background:transparent;border:1px solid var(--border2);color:var(--muted);font-family:var(--sans);font-size:12px;cursor:pointer}
+
+.nav-btns{display:flex;gap:8px;justify-content:space-between}
+.nav-btn{padding:8px 18px;border-radius:8px;font-family:var(--sans);font-size:12px;font-weight:500;cursor:pointer;transition:all 0.15s;border:1px solid var(--border2);background:transparent;color:var(--muted)}
+.nav-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
+.nav-btn.primary{background:var(--accent);border-color:var(--accent);color:white}
+.nav-btn.primary:hover{background:#388bfd}
+.nav-btn.finish{background:var(--green);border-color:var(--green);color:#0d1117}
+.nav-btn.finish:hover{background:#56d364}
+
+/* Right panel */
+.evidence-panel{border-left:1px solid var(--border);overflow-y:auto;background:var(--surface);display:flex;flex-direction:column}
+.ep-header{padding:12px 14px;border-bottom:1px solid var(--border);font-size:10px;letter-spacing:0.1em;color:var(--muted);font-weight:500}
+.ep-body{padding:12px 14px;flex:1}
+.ev-card{background:var(--accent-dim);border:1px solid var(--accent-border);border-radius:8px;padding:10px;margin-bottom:8px}
+.ev-card-meta{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.ev-num{width:18px;height:18px;background:rgba(47,129,247,0.2);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9px;color:#79c0ff;font-weight:600;flex-shrink:0}
+.ev-doc{font-size:11px;color:#79c0ff;font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev-loc{font-size:10px;color:var(--muted);font-family:var(--mono)}
+.ev-excerpt{font-size:11px;color:var(--muted);line-height:1.5;font-style:italic;border-left:2px solid rgba(47,129,247,0.3);padding-left:8px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.conf-row{display:flex;align-items:center;gap:6px;margin-top:6px}
+.conf-lbl{font-size:9px;color:var(--muted2)}
+.conf-track{flex:1;height:2px;background:var(--border);border-radius:1px;overflow:hidden}
+.conf-fill{height:100%;background:var(--green);border-radius:1px}
+.no-ev{text-align:center;padding:24px 10px;color:var(--muted2);font-size:12px;line-height:1.7}
+
+.audit-section{padding:12px 14px;border-top:1px solid var(--border)}
+.audit-label{font-size:10px;letter-spacing:0.1em;color:var(--muted);font-weight:500;margin-bottom:8px}
+.audit-entry{display:flex;gap:8px;margin-bottom:8px;align-items:flex-start}
+.audit-dot{width:6px;height:6px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.audit-entry .ae-time{font-size:10px;color:var(--muted2)}
+.audit-entry .ae-action{font-size:11px;color:var(--muted)}
+
+/* ════════════════════════════════════════
+   SCREEN 3 — UNRESOLVED QUEUE
+════════════════════════════════════════ */
+#screen-unresolved{flex-direction:column;align-items:center;padding:40px 20px;overflow-y:auto}
+.unres-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px;width:100%;max-width:700px}
+.unres-header{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.unres-icon{width:44px;height:44px;background:var(--red-dim);border:1px solid var(--red-border);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.unres-title{font-size:20px;font-weight:600}
+.unres-sub{font-size:13px;color:var(--muted)}
+.unres-item{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+.unres-item .ui-control{font-size:10px;font-family:var(--mono);padding:2px 8px;border-radius:4px;background:var(--red-dim);color:var(--red);border:1px solid var(--red-border);white-space:nowrap}
+.unres-item .ui-q{flex:1;font-size:13px;color:var(--text)}
+.rework-btn{padding:6px 14px;border-radius:6px;background:var(--accent-dim);border:1px solid var(--accent-border);color:#79c0ff;font-family:var(--sans);font-size:11px;cursor:pointer;white-space:nowrap;transition:all 0.15s}
+.rework-btn:hover{background:rgba(47,129,247,0.2)}
+.unres-actions{display:flex;gap:10px;margin-top:20px}
+.unres-all-done{text-align:center;padding:30px;color:var(--green);font-size:15px;font-weight:500}
+
+/* ════════════════════════════════════════
+   SCREEN 4 — EXPORT
+════════════════════════════════════════ */
+#screen-export{flex-direction:column;align-items:center;padding:40px 20px;overflow-y:auto}
+.export-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px;width:100%;max-width:700px}
+.export-header{text-align:center;margin-bottom:28px}
+.export-header .ex-icon{font-size:36px;margin-bottom:12px}
+.export-header h2{font-size:22px;font-weight:600;margin-bottom:6px}
+.export-header p{color:var(--muted);font-size:13px}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px}
+.stat-box{background:var(--surface2);border-radius:8px;padding:14px;text-align:center}
+.stat-box .sb-num{font-size:28px;font-weight:600}
+.stat-box .sb-lbl{font-size:11px;color:var(--muted);margin-top:4px}
+.stat-box.green .sb-num{color:var(--green)}
+.stat-box.red .sb-num{color:var(--red)}
+.stat-box.blue .sb-num{color:#79c0ff}
+.export-section-label{font-size:11px;letter-spacing:0.08em;color:var(--muted);font-weight:500;margin-bottom:10px}
+.approved-item{background:var(--surface2);border:1px solid var(--green-border);border-radius:10px;padding:14px;margin-bottom:10px}
+.ai-control{font-size:10px;font-family:var(--mono);padding:2px 8px;border-radius:4px;background:var(--green-dim);color:var(--green);border:1px solid var(--green-border);margin-bottom:8px;display:inline-block}
+.ai-question{font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.5}
+.ai-answer{font-size:13px;color:var(--text);line-height:1.7}
+.ai-sources{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ai-source-chip{font-size:10px;padding:2px 8px;border-radius:4px;background:var(--accent-dim);color:#79c0ff;border:1px solid var(--accent-border);font-family:var(--mono)}
+.export-buttons{display:flex;gap:10px;margin-top:24px}
+.export-btn{flex:1;padding:12px;border-radius:10px;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;transition:all 0.15s}
+.export-btn.pdf{background:var(--green);border:none;color:#0d1117}
+.export-btn.pdf:hover{background:#56d364}
+.export-btn.csv{background:var(--surface2);border:1px solid var(--border2);color:var(--muted)}
+.export-btn.csv:hover{border-color:var(--accent);color:var(--accent)}
+.export-btn.restart{background:transparent;border:1px solid var(--border2);color:var(--muted)}
+.export-btn.restart:hover{border-color:var(--muted);color:var(--text)}
+
+/* Spinner */
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     SCREEN 1: INTAKE
+══════════════════════════════════════ -->
+<div id="screen-intake" class="screen active">
+  <div class="intake-card">
+    <div class="intake-logo">
+      <div class="icon">🛡</div>
+      <div>
+        <div class="label">VaultVerify</div>
+        <div class="sub">GUIDED REVIEW CONSOLE</div>
+      </div>
+    </div>
+
+    <h2 class="intake-title">Set up your questionnaire</h2>
+    <p class="intake-desc">Enter your context, upload your private documents, and define the questions you need answered. All processing happens locally — nothing leaves your machine.</p>
+
+    <div class="form-grid">
+      <div class="form-field">
+        <label>Organization / Team</label>
+        <input type="text" id="f-org" placeholder="e.g. Acme Corp" value="">
+      </div>
+      <div class="form-field">
+        <label>Industry</label>
+        <select id="f-industry">
+          <option value="">Select industry…</option>
+          <option>Cybersecurity</option>
+          <option>Financial Services</option>
+          <option>Healthcare</option>
+          <option>Technology / SaaS</option>
+          <option>Government</option>
+          <option>Education</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Questionnaire Type</label>
+        <select id="f-qtype">
+          <option value="">Select type…</option>
+          <option>SOC 2 Type II</option>
+          <option>ISO 27001</option>
+          <option>HIPAA</option>
+          <option>Vendor Risk Assessment</option>
+          <option>AI Governance</option>
+          <option>Procurement Due Diligence</option>
+          <option>Custom</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Environment</label>
+        <select id="f-env">
+          <option value="">Select environment…</option>
+          <option>Cloud (AWS / Azure / GCP)</option>
+          <option>On-Premise</option>
+          <option>Hybrid</option>
+          <option>SaaS Product</option>
+        </select>
+      </div>
+      <div class="form-field full">
+        <label>Additional Context (optional)</label>
+        <textarea id="f-context" placeholder="e.g. We are a 50-person SaaS company with SOC 2 certification in progress…"></textarea>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- File upload -->
+    <div class="form-field" style="margin-bottom:12px">
+      <label>Upload Reference Documents</label>
+    </div>
+    <label class="upload-zone-intake" id="intake-upload-label">
+      <input type="file" id="intake-file-input" multiple accept=".pdf,.docx,.png,.jpg,.jpeg">
+      <div class="uz-icon">↑</div>
+      <div class="uz-label">Click to upload documents</div>
+      <div class="uz-sub">PDF · DOCX · PNG · JPG — processed locally</div>
+    </label>
+    <div id="intake-files-list"></div>
+
+    <div class="divider"></div>
+
+    <!-- Questions -->
+    <div class="form-field" style="margin-bottom:12px">
+      <label>Questions to Answer</label>
+    </div>
+    <div id="questions-list">
+      <div class="q-row">
+        <span class="q-num">1.</span>
+        <input type="text" class="q-input" placeholder="Enter a question…">
+        <button class="del-btn" onclick="removeQ(this)">×</button>
+      </div>
+      <div class="q-row">
+        <span class="q-num">2.</span>
+        <input type="text" class="q-input" placeholder="Enter a question…">
+        <button class="del-btn" onclick="removeQ(this)">×</button>
+      </div>
+      <div class="q-row">
+        <span class="q-num">3.</span>
+        <input type="text" class="q-input" placeholder="Enter a question…">
+        <button class="del-btn" onclick="removeQ(this)">×</button>
+      </div>
+    </div>
+    <button class="add-q-btn" onclick="addQuestion()">+ Add another question</button>
+
+    <button class="btn-primary" id="start-btn" onclick="startReview()">Start Review →</button>
+    <div id="start-error" style="text-align:center;font-size:12px;color:var(--red);margin-top:10px;display:none"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 2: REVIEW CONSOLE
+══════════════════════════════════════ -->
+<div id="screen-review" class="screen">
+  <div class="console-topbar">
+    <div class="topbar-logo">
+      <div class="tl-icon">🛡</div>
+      VaultVerify
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-bar-outer"><div class="progress-bar-inner" id="prog-bar" style="width:0%"></div></div>
+      <div class="progress-label" id="prog-label">0 / 0</div>
+    </div>
+    <div class="topbar-pills">
+      <span class="pill green" id="pill-approved">✓ 0</span>
+      <span class="pill amber" id="pill-changes">↻ 0</span>
+      <span class="pill red"   id="pill-rejected">✗ 0</span>
+    </div>
+    <div class="topbar-context" id="topbar-context"></div>
+    <button class="btn-export" onclick="goToExport()">Export Package →</button>
+  </div>
+
+  <div class="console-body">
+    <!-- Left nav -->
+    <nav class="q-nav">
+      <div class="q-nav-label">QUESTIONS</div>
+      <div id="q-nav-list"></div>
+    </nav>
+
+    <!-- Center -->
+    <div class="q-panel" id="q-panel"></div>
+
+    <!-- Right evidence -->
+    <aside class="evidence-panel">
+      <div class="ep-header">PROOF PANEL</div>
+      <div class="ep-body" id="ep-body"><div class="no-ev">Select a question to see evidence citations.</div></div>
+      <div class="audit-section">
+        <div class="audit-label">AUDIT TRAIL</div>
+        <div id="audit-trail"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 3: UNRESOLVED QUEUE
+══════════════════════════════════════ -->
+<div id="screen-unresolved" class="screen">
+  <div class="unres-card">
+    <div class="unres-header">
+      <div class="unres-icon">⚠</div>
+      <div>
+        <div class="unres-title">Unresolved Items</div>
+        <div class="unres-sub">These questions were rejected and need a second pass before the final package can be generated.</div>
+      </div>
+    </div>
+    <div id="unres-list"></div>
+    <div class="unres-actions">
+      <button class="btn-primary" onclick="goToExport()" style="background:var(--green)">Generate Final Package →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 4: EXPORT
+══════════════════════════════════════ -->
+<div id="screen-export" class="screen">
+  <div class="export-card">
+    <div class="export-header">
+      <div class="ex-icon">📦</div>
+      <h2>Response Package</h2>
+      <p id="export-meta"></p>
+    </div>
+    <div class="stats-grid" id="export-stats"></div>
+    <div class="export-section-label">APPROVED RESPONSES</div>
+    <div id="export-approved-list"></div>
+    <div id="export-unres-section" style="display:none">
+      <div class="export-section-label" style="color:var(--red);margin-top:16px">UNRESOLVED ITEMS</div>
+      <div id="export-unres-list"></div>
+    </div>
+    <div class="export-buttons">
+      <button class="export-btn pdf" onclick="downloadPDF()">⬇ Download PDF</button>
+      <button class="export-btn csv" onclick="downloadCSV()">⬇ Download CSV</button>
+      <button class="export-btn restart" onclick="restart()">Start New Session</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:8000';
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let ctx = {};         // intake context
+let questions = [];   // [{id, text, status, answer, evidence, feedback, history}]
+let currentIdx = 0;
+let auditLog = [];
+let showFeedbackFor = null;
+let uploadedFiles = [];
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+function now(){ return new Date().toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit'}) }
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+}
+function addAudit(action, color){
+  auditLog.unshift({time:now(),action,color});
+  renderAuditTrail();
+}
+
+// ── SCREEN 1: INTAKE ──────────────────────────────────────────────────────────
+function addQuestion(){
+  const list = document.getElementById('questions-list');
+  const n = list.querySelectorAll('.q-row').length + 1;
+  const row = document.createElement('div');
+  row.className = 'q-row';
+  row.innerHTML = `<span class="q-num">${n}.</span><input type="text" class="q-input" placeholder="Enter a question…"><button class="del-btn" onclick="removeQ(this)">×</button>`;
+  list.appendChild(row);
+  row.querySelector('input').focus();
+}
+
+function removeQ(btn){
+  const list = document.getElementById('questions-list');
+  if(list.querySelectorAll('.q-row').length <= 1) return;
+  btn.closest('.q-row').remove();
+  list.querySelectorAll('.q-num').forEach((el,i)=>el.textContent=(i+1)+'.');
+}
+
+// Intake file upload
+document.getElementById('intake-file-input').addEventListener('change', async function(){
+  const files = [...this.files];
+  if(!files.length) return;
+  const label = document.getElementById('intake-upload-label');
+  label.querySelector('.uz-label').textContent = `Uploading ${files.length} file(s)…`;
+  for(const file of files){
+    const fd = new FormData(); fd.append('file', file);
+    try{ await fetch(`${API}/documents/upload`,{method:'POST',body:fd}); uploadedFiles.push(file.name); }
+    catch(e){ console.error(e); }
+  }
+  label.querySelector('.uz-label').textContent = 'Click to upload more documents';
+  renderIntakeFiles();
+  this.value='';
+});
+
+function renderIntakeFiles(){
+  const el = document.getElementById('intake-files-list');
+  el.innerHTML = uploadedFiles.map(f=>`
+    <div class="intake-file-chip">
+      <span>✓</span>
+      <span class="fc-name">${esc(f)}</span>
+      <span style="font-size:10px;color:var(--green)">indexed</span>
+    </div>
+  `).join('');
+}
+
+async function startReview(){
+  const qs = [...document.querySelectorAll('.q-input')]
+    .map(i=>i.value.trim()).filter(Boolean);
+
+  if(!qs.length){
+    const err = document.getElementById('start-error');
+    err.textContent = 'Add at least one question to continue.';
+    err.style.display = 'block';
+    return;
+  }
+
+  ctx = {
+    org:      document.getElementById('f-org').value.trim() || 'Organization',
+    industry: document.getElementById('f-industry').value || 'General',
+    qtype:    document.getElementById('f-qtype').value || 'Questionnaire',
+    env:      document.getElementById('f-env').value || '',
+    context:  document.getElementById('f-context').value.trim(),
+  };
+
+  questions = qs.map((text,i)=>({
+    id: 'q'+(i+1), text, status:'pending',
+    answer:'', evidence:[], feedback:'', history:[]
+  }));
+
+  currentIdx = 0;
+  document.getElementById('topbar-context').textContent =
+    `${ctx.org} · ${ctx.qtype}`;
+
+  showScreen('review');
+  renderNavList();
+  await loadQuestion(0);
+}
+
+// ── SCREEN 2: REVIEW CONSOLE ──────────────────────────────────────────────────
+function renderNavList(){
+  const el = document.getElementById('q-nav-list');
+  const statusColor = {approved:'var(--green)',rejected:'var(--red)',changes:'var(--amber)',pending:'var(--border2)'};
+  el.innerHTML = questions.map((q,i)=>`
+    <div class="q-nav-item ${i===currentIdx?'active':''}" onclick="switchQ(${i})">
+      <div class="qni-num">
+        <span class="qni-status ${q.status}" style="background:${statusColor[q.status]}"></span>
+        Q${i+1}
+      </div>
+      <div class="qni-text">${esc(q.text)}</div>
+    </div>
+  `).join('');
+}
+
+function updateProgress(){
+  const done = questions.filter(q=>q.status==='approved'||q.status==='rejected').length;
+  const pct  = Math.round((done/questions.length)*100);
+  document.getElementById('prog-bar').style.width = pct+'%';
+  document.getElementById('prog-label').textContent = `${done} / ${questions.length}`;
+  document.getElementById('pill-approved').textContent = '✓ '+questions.filter(q=>q.status==='approved').length;
+  document.getElementById('pill-changes').textContent  = '↻ '+questions.filter(q=>q.status==='changes').length;
+  document.getElementById('pill-rejected').textContent = '✗ '+questions.filter(q=>q.status==='rejected').length;
+}
+
+async function loadQuestion(idx){
+  currentIdx = idx;
+  renderNavList();
+  updateProgress();
+  const q = questions[idx];
+
+  // If pending and no answer yet, generate one
+  if((q.status==='pending'||q.status==='changes') && !q.answer){
+    renderQuestionPanel(idx, true);
+    renderEvidence([]);
+    try{
+      const res = await fetch(`${API}/answers/generate`,{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({question: q.text, control_id: null})
+      });
+      const data = await res.json();
+      q.answer   = data.answer || 'No answer generated.';
+      q.evidence = data.evidence || [];
+      addAudit(`Generated answer for Q${idx+1}`, 'var(--accent)');
+    } catch(e){
+      q.answer = 'Error: Could not reach backend. Make sure uvicorn is running.';
+    }
+  }
+  renderQuestionPanel(idx, false);
+  renderEvidence(q.evidence);
+}
+
+function renderQuestionPanel(idx, loading){
+  const q = questions[idx];
+  const isLast = idx === questions.length-1;
+  const panel  = document.getElementById('q-panel');
+  const statusLabel = {approved:'APPROVED',pending:'PENDING REVIEW',changes:'NEEDS CHANGES',rejected:'REJECTED'};
+  const canAct = q.status==='pending'||q.status==='changes';
+
+  panel.innerHTML = `
+    <div class="q-header">
+      <span class="q-badge">Q${idx+1} of ${questions.length}</span>
+      <div class="q-text">${esc(q.text)}</div>
+      <span class="q-status-badge ${q.status}">${statusLabel[q.status]||q.status.toUpperCase()}</span>
+    </div>
+
+    <div class="answer-box">
+      <div class="answer-box-header">
+        <span class="answer-box-label">AI DRAFT RESPONSE</span>
+        ${canAct?`<button class="regen-btn" onclick="regenAnswer(${idx})">↻ Regenerate</button>`:''}
+      </div>
+      <div class="answer-text ${loading?'loading':''}" id="answer-text">
+        ${loading?'<span class="spinner"></span> Generating from your documents…':esc(q.answer).replace(/\n/g,'<br>')}
+      </div>
+    </div>
+
+    ${q.status==='changes'&&q.feedback?`
+    <div class="feedback-box">
+      <div class="feedback-box-label">REVIEWER FEEDBACK</div>
+      <div class="feedback-text">${esc(q.feedback)}</div>
+      <button class="apply-btn" onclick="applyFeedback(${idx})">Apply with AI ↻</button>
+    </div>`:''}
+
+    ${q.status==='rejected'&&q.history.length?`
+    <div class="rejection-box">
+      <div class="rejection-label">REJECTION NOTE</div>
+      <div class="rejection-note">${esc(q.history[0].note||'Rejected — needs rework.')}</div>
+    </div>`:''}
+
+    ${canAct?`
+    <div class="action-buttons">
+      <button class="action-btn approve" onclick="setStatus(${idx},'approved')">
+        <span class="ab-icon">✓</span>Approve
+      </button>
+      <button class="action-btn changes" onclick="toggleFeedback(${idx})">
+        <span class="ab-icon">↻</span>Needs Changes
+      </button>
+      <button class="action-btn reject" onclick="setStatus(${idx},'rejected')">
+        <span class="ab-icon">✗</span>Reject
+      </button>
+    </div>
+    <div id="feedback-form" style="display:none">
+      <div class="feedback-input-wrap">
+        <textarea id="feedback-input" placeholder="What needs to change? e.g. 'Add detail about our new firewall policy'"></textarea>
+        <div class="feedback-submit-row">
+          <button class="submit-feedback-btn" onclick="submitFeedback(${idx})">Submit Feedback</button>
+          <button class="cancel-feedback-btn" onclick="toggleFeedback(${idx})">Cancel</button>
+        </div>
+      </div>
+    </div>`:''}
+
+    ${q.status==='approved'?`
+    <div style="display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:8px;background:var(--green-dim);border:1px solid var(--green-border)">
+      <span style="color:var(--green)">✓</span>
+      <span style="font-size:12px;color:var(--green)">Approved · included in final package</span>
+      <button onclick="setStatus(${idx},'pending')" style="margin-left:auto;font-size:10px;padding:3px 10px;border-radius:4px;background:transparent;border:1px solid var(--border2);color:var(--muted);cursor:pointer;font-family:var(--sans)">Revoke</button>
+    </div>`:''}
+
+    <div class="nav-btns">
+      ${idx>0?`<button class="nav-btn" onclick="switchQ(${idx-1})">← Previous</button>`:'<span></span>'}
+      ${isLast
+        ? `<button class="nav-btn finish" onclick="finishReview()">Finish Review →</button>`
+        : `<button class="nav-btn primary" onclick="switchQ(${idx+1})">Next →</button>`
+      }
+    </div>
+  `;
+}
+
+function renderEvidence(evidence){
+  const el = document.getElementById('ep-body');
+  if(!evidence||!evidence.length){
+    el.innerHTML='<div class="no-ev">No evidence citations for this item.</div>';
+    return;
+  }
+  el.innerHTML = evidence.map((e,i)=>`
+    <div class="ev-card">
+      <div class="ev-card-meta">
+        <div class="ev-num">${i+1}</div>
+        <div class="ev-doc">${esc(e.doc||e.doc_name||'')}</div>
+        <div class="ev-loc">p.${e.page}</div>
+      </div>
+      <div style="font-size:10px;color:var(--muted);margin-bottom:4px">${esc(e.section||'')}</div>
+      <div class="ev-excerpt">"${esc(e.excerpt||'')}"</div>
+      <div class="conf-row">
+        <span class="conf-lbl">relevance</span>
+        <div class="conf-track"><div class="conf-fill" style="width:${Math.round((e.confidence||0)*100)}%"></div></div>
+        <span class="conf-lbl">${Math.round((e.confidence||0)*100)}%</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderAuditTrail(){
+  const el = document.getElementById('audit-trail');
+  el.innerHTML = auditLog.slice(0,6).map(a=>`
+    <div class="audit-entry">
+      <div class="audit-dot" style="background:${a.color}"></div>
+      <div>
+        <div class="ae-time">${a.time}</div>
+        <div class="ae-action">${esc(a.action)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function switchQ(idx){
+  currentIdx = idx;
+  const q = questions[idx];
+  if(!q.answer && q.status!=='rejected'){
+    await loadQuestion(idx);
+  } else {
+    renderNavList();
+    renderQuestionPanel(idx, false);
+    renderEvidence(q.evidence);
+    updateProgress();
+  }
+}
+
+function toggleFeedback(idx){
+  const form = document.getElementById('feedback-form');
+  if(form) form.style.display = form.style.display==='none'?'block':'none';
+}
+
+function submitFeedback(idx){
+  const input = document.getElementById('feedback-input');
+  const text  = input?.value?.trim();
+  if(!text) return;
+  const q = questions[idx];
+  q.feedback = text;
+  q.status   = 'changes';
+  q.history.unshift({action:'Needs Changes',time:now()});
+  addAudit(`Feedback on Q${idx+1}`, 'var(--amber)');
+  renderNavList();
+  renderQuestionPanel(idx, false);
+  updateProgress();
+}
+
+async function applyFeedback(idx){
+  const q = questions[idx];
+  const panel = document.getElementById('answer-text');
+  if(panel){ panel.className='answer-text loading'; panel.innerHTML='<span class="spinner"></span> Revising with AI…'; }
+  try{
+    const res = await fetch(`${API}/answers/rework`,{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        question: q.text, control_id: null,
+        previous_answer: q.answer, feedback: q.feedback
+      })
+    });
+    const data = await res.json();
+    q.answer   = data.answer || q.answer;
+    q.evidence = data.evidence || q.evidence;
+    q.status   = 'pending';
+    q.feedback = '';
+    addAudit(`Revised Q${idx+1} with feedback`, 'var(--amber)');
+  } catch(e){
+    q.answer = 'Error applying feedback. Make sure uvicorn is running.';
+  }
+  renderQuestionPanel(idx, false);
+  renderEvidence(q.evidence);
+  updateProgress();
+}
+
+async function regenAnswer(idx){
+  const q = questions[idx];
+  q.answer = ''; q.evidence = [];
+  await loadQuestion(idx);
+}
+
+function setStatus(idx, status){
+  const q = questions[idx];
+  const colors = {approved:'var(--green)',rejected:'var(--red)',pending:'var(--accent)'};
+  const labels = {approved:'Approved',rejected:'Rejected',pending:'Reopened'};
+  q.status = status;
+  q.history.unshift({action:labels[status]||status,time:now()});
+
+  // Update backend
+  const key = q.id;
+  fetch(`${API}/answers/${key}/status`,{
+    method:'PATCH', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({status, reviewer:'Reviewer'})
+  }).catch(()=>{});
+
+  addAudit(`${labels[status]||status} Q${idx+1}`, colors[status]||'var(--muted)');
+  renderNavList();
+  renderQuestionPanel(idx, false);
+  updateProgress();
+}
+
+function finishReview(){
+  const rejected = questions.filter(q=>q.status==='rejected');
+  if(rejected.length){
+    renderUnresolvedScreen();
+    showScreen('unresolved');
+  } else {
+    goToExport();
+  }
+}
+
+// ── SCREEN 3: UNRESOLVED ──────────────────────────────────────────────────────
+function renderUnresolvedScreen(){
+  const rejected = questions.filter(q=>q.status==='rejected');
+  const el = document.getElementById('unres-list');
+  if(!rejected.length){
+    el.innerHTML='<div class="unres-all-done">✓ All items resolved — ready to export!</div>';
+    return;
+  }
+  el.innerHTML = rejected.map((q,i)=>`
+    <div class="unres-item">
+      <span class="ui-control">Q${questions.indexOf(q)+1}</span>
+      <span class="ui-q">${esc(q.text)}</span>
+      <button class="rework-btn" onclick="reworkItem(${questions.indexOf(q)})">Rework →</button>
+    </div>
+  `).join('');
+}
+
+function reworkItem(idx){
+  const q = questions[idx];
+  q.status = 'pending';
+  q.answer = '';
+  showScreen('review');
+  loadQuestion(idx);
+}
+
+// ── SCREEN 4: EXPORT ──────────────────────────────────────────────────────────
+function goToExport(){
+  const approved = questions.filter(q=>q.status==='approved');
+  const rejected = questions.filter(q=>q.status==='rejected');
+  const evCount  = approved.reduce((a,q)=>a+q.evidence.length,0);
+
+  document.getElementById('export-meta').textContent =
+    `${ctx.org} · ${ctx.qtype} · Generated ${new Date().toLocaleDateString('en',{month:'long',day:'numeric',year:'numeric'})}`;
+
+  document.getElementById('export-stats').innerHTML = `
+    <div class="stat-box green"><div class="sb-num">${approved.length}</div><div class="sb-lbl">Approved</div></div>
+    <div class="stat-box red"><div class="sb-num">${rejected.length}</div><div class="sb-lbl">Unresolved</div></div>
+    <div class="stat-box blue"><div class="sb-num">${evCount}</div><div class="sb-lbl">Evidence Citations</div></div>
+  `;
+
+  document.getElementById('export-approved-list').innerHTML = approved.map(q=>`
+    <div class="approved-item">
+      <span class="ai-control">Q${questions.indexOf(q)+1}</span>
+      <div class="ai-question">${esc(q.text)}</div>
+      <div class="ai-answer">${esc(q.answer).replace(/\n/g,'<br>')}</div>
+      ${q.evidence.length?`<div class="ai-sources">${q.evidence.map(e=>`<span class="ai-source-chip">${esc(e.doc||e.doc_name||'')} p.${e.page}</span>`).join('')}</div>`:''}
+    </div>
+  `).join('') || '<div style="color:var(--muted);font-size:13px;padding:10px 0">No approved answers yet.</div>';
+
+  if(rejected.length){
+    document.getElementById('export-unres-section').style.display='block';
+    document.getElementById('export-unres-list').innerHTML = rejected.map(q=>`
+      <div style="background:var(--red-dim);border:1px solid var(--red-border);border-radius:8px;padding:12px;margin-bottom:8px;display:flex;align-items:center;gap:10px">
+        <span style="font-size:11px;font-family:var(--mono);color:var(--red)">Q${questions.indexOf(q)+1}</span>
+        <span style="font-size:13px;color:var(--muted)">${esc(q.text)}</span>
+      </div>
+    `).join('');
+  }
+
+  showScreen('export');
+}
+
+function downloadCSV(){
+  const approved = questions.filter(q=>q.status==='approved');
+  const rows = [['Question','Answer','Source 1','Page 1','Source 2','Page 2','Evidence Count']];
+  approved.forEach(q=>{
+    rows.push([
+      `"${(q.text||'').replace(/"/g,'""')}"`,
+      `"${(q.answer||'').replace(/"/g,'""')}"`,
+      `"${(q.evidence[0]?.doc||q.evidence[0]?.doc_name||'')}"`,
+      q.evidence[0]?.page||'',
+      `"${(q.evidence[1]?.doc||q.evidence[1]?.doc_name||'')}"`,
+      q.evidence[1]?.page||'',
+      q.evidence.length
+    ].join(','));
+  });
+  const blob = new Blob([rows.join('\n')],{type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `vaultverify_${ctx.org||'export'}_${Date.now()}.csv`;
+  a.click();
+}
+
+async function downloadPDF(){
+  const btn = document.querySelector('.export-btn.pdf');
+  btn.textContent = '⏳ Generating PDF…';
+  btn.disabled = true;
+
+  try {
+    // Step 1 — push all approved answers directly to backend with full content
+    const approved = questions.filter(q => q.status === 'approved');
+
+    await fetch(`${API}/export/sync`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        answers: approved.map(q => ({
+          control_id: q.id,
+          question:   q.text,
+          answer:     q.answer,
+          status:     'approved',
+          grounded:   true,
+          evidence:   q.evidence || []
+        })),
+        org_name:  ctx.org  || 'Organization',
+        framework: ctx.qtype || 'Questionnaire',
+      })
+    });
+
+    // Step 2 — trigger PDF export
+    const res  = await fetch(`${API}/export`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({format:'pdf', org_name: ctx.org, framework: ctx.qtype})
+    });
+    const data = await res.json();
+
+    if(data.exported && data.exported[0]){
+      window.open(`${API}/export/download/${encodeURIComponent(data.exported[0])}`, '_blank');
+    } else {
+      alert('Export failed — check that uvicorn is running.');
+    }
+  } catch(e) {
+    alert('PDF export error: ' + e.message);
+  }
+
+  btn.textContent = '⬇ Download PDF';
+  btn.disabled = false;
+}
+
+function restart(){
+  questions=[]; ctx={}; currentIdx=0; auditLog=[]; uploadedFiles=[];
+  document.getElementById('f-org').value='';
+  document.getElementById('f-industry').selectedIndex=0;
+  document.getElementById('f-qtype').selectedIndex=0;
+  document.getElementById('f-env').selectedIndex=0;
+  document.getElementById('f-context').value='';
+  document.getElementById('intake-files-list').innerHTML='';
+  document.getElementById('questions-list').querySelectorAll('.q-input').forEach(i=>i.value='');
+  document.getElementById('start-error').style.display='none';
+  showScreen('intake');
+}
+</script>
+</body>
+</html>

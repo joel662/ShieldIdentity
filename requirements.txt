@@ -1,0 +1,33 @@
+# VaultVerify — Python Backend
+# ALL inference is LOCAL via Ollama. No cloud API keys required.
+# Install with: pip install -r requirements.txt
+
+# Environment variable loading
+python-dotenv>=1.0.0
+
+# Vector store (local, no cloud)
+chromadb>=0.4.22
+
+# Embeddings + re-ranking (downloads once, runs fully offline after)
+sentence-transformers>=2.7.0
+
+# Document parsing
+pymupdf>=1.24.0          # PDF extraction
+python-docx>=1.1.0       # DOCX extraction
+pytesseract>=0.3.13      # OCR for images
+Pillow>=10.3.0           # Image handling
+
+# API server
+fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+python-multipart>=0.0.9  # file upload support
+
+# PDF export
+reportlab>=4.1.0
+
+# Utilities
+rich>=13.7.0
+pydantic>=2.7.0
+
+# NOTE: No openai, anthropic, or any cloud SDK needed.
+# The Ollama HTTP API is called using Python's built-in urllib.
